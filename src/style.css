@@ -10,4 +10,4 @@ body { @apply bg-page text-ink antialiased; }
 .drawn { display: flex; flex-wrap: wrap; align-items: baseline; }
 .drawn svg { display: inline-block; height: 1.5em; vertical-align: -0.5em; fill: currentColor; overflow: visible; }
 /* The canopy at its own size, so no leaf is ever stretched. It starts in the header's own colour. */
-.leaves { height: 176px; margin-top: -48px; background: var(--leaves) top center / 1600px 176px repeat-x; }
+.leaves { height: 176px; margin-top: -48px; background: var(--leaves) top center / 2880px 176px repeat-x; }

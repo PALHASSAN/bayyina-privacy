@@ -11,6 +11,7 @@ import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
+from fontTools.pens.boundsPen import BoundsPen
 
 root = Path(__file__).resolve().parents[1]
 APP = Path(os.environ['BAYYINA_APP'])
@@ -25,7 +26,7 @@ for key, name in FACES.items():
 
 def word(key, token):
     font, upem, glyphs, order = fonts[key]
-    x, pen = 0, SVGPathPen(None, lambda v: str(round(v)))
+    x, pen, ink = 0, SVGPathPen(None, lambda v: str(round(v))), BoundsPen(None)
     # Latin and digits run the other way, so they are shaped apart; the pieces then sit right to left.
     for run in reversed([r for r in re.split(r'([A-Za-z](?:[A-Za-z.]*[A-Za-z])?|[٠-٩]+)', token) if r]):
         buf = hb.Buffer(); buf.add_str(run); buf.guess_segment_properties()
@@ -34,15 +35,18 @@ def word(key, token):
         for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
             assert info.codepoint, (FACES[key], run)   # a missing letter must stop the build
             # font y goes up, SVG's down. One path to a word: no table of letters is published.
-            glyphs[order[info.codepoint]].draw(TransformPen(pen, (1, 0, 0, -1, x + pos.x_offset, -pos.y_offset)))
+            for out in (pen, ink):
+                glyphs[order[info.codepoint]].draw(TransformPen(out, (1, 0, 0, -1, x + pos.x_offset, -pos.y_offset)))
             x += pos.x_advance
-    return f'<svg viewBox="0 {-upem} {x} {upem * 1.5:.0f}" style="width:{x / upem:.3f}em"><path d="{pen.getCommands()}"/></svg>'
+    # A tail such as ر's runs past its advance: the box takes it in, so the next word keeps its distance.
+    left, right = min(0, round(ink.bounds[0])), max(x, round(ink.bounds[2]))
+    return f'<svg viewBox="{left} {-upem} {right - left} {upem * 1.5:.0f}" style="width:{(right - left) / upem:.3f}em"><path d="{pen.getCommands()}"/></svg>'
 
 
 def draw(key, text):
     font, upem = fonts[key][:2]
     space = font.get_glyph_h_advance(font.get_nominal_glyph(32)) / upem
-    return (f'<span class="sr-only">{html.escape(text)}</span><span aria-hidden="true" class="drawn" style="column-gap:{max(space, 0.27):.3f}em">'
+    return (f'<span class="sr-only">{html.escape(text)}</span><span aria-hidden="true" class="drawn" style="column-gap:{space:.3f}em">'
             + ''.join(word(key, t) for t in text.split()) + '</span>')
 
 
@@ -61,9 +65,9 @@ for line in (root / 'src/privacy.md').read_text().splitlines():
     elif line.strip() and sections: sections[-1][1].append(line)
 
 # The page is the app's home: the title on the leaves, then one column of reading, its headings in the swash letters.
-places = ''.join(f'<section><h2 class="text-[2.125rem] leading-tight">{draw("h", where)}</h2><p class="mt-3 text-xl leading-[2]">{draw("t", what)}</p></section>'
+places = ''.join(f'<section><h2 class="text-[1.75rem] leading-tight">{draw("h", where)}</h2><p class="mt-3 text-xl leading-[2]">{draw("t", what)}</p></section>'
                  for where, what in stops)
-body = ''.join(f'<section><h2 class="text-[1.625rem] leading-normal">{draw("h", title)}</h2>'
+body = ''.join(f'<section><h2 class="text-[1.5rem] leading-normal">{draw("h", title)}</h2>'
                f'<div class="mt-2 space-y-3 text-[1.1875rem] leading-[2.1]">{"".join(f"<p>{draw(chr(116), p)}</p>" for p in paragraphs)}</div></section>'
                for title, paragraphs in sections)
 h1, date, brand = draw('h', 'الخصوصية'), draw('s', updated), draw('h', 'بيّنة')
