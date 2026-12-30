@@ -42,7 +42,7 @@ def word(key, token):
 def draw(key, text):
     font, upem = fonts[key][:2]
     space = font.get_glyph_h_advance(font.get_nominal_glyph(32)) / upem
-    return (f'<span class="sr-only">{html.escape(text)}</span><span aria-hidden="true" class="drawn" style="column-gap:{space:.3f}em">'
+    return (f'<span class="sr-only">{html.escape(text)}</span><span aria-hidden="true" class="drawn" style="column-gap:{max(space, 0.27):.3f}em">'
             + ''.join(word(key, t) for t in text.split()) + '</span>')
 
 
