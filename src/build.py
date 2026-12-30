@@ -30,7 +30,7 @@ def word(key, token):
     # Latin and digits run the other way, so they are shaped apart; the pieces then sit right to left.
     for run in reversed([r for r in re.split(r'([A-Za-z](?:[A-Za-z.]*[A-Za-z])?|[٠-٩]+)', token) if r]):
         buf = hb.Buffer(); buf.add_str(run); buf.guess_segment_properties()
-        if re.match(r'[A-Za-z٠-٩]', run): buf.direction = 'ltr'
+        buf.direction = 'ltr' if re.match(r'[A-Za-z٠-٩]', run) else 'rtl'   # a lone » after a Latin word must still be mirrored
         hb.shape(font, buf, {'swsh': True} if key == 'h' else {})
         for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
             assert info.codepoint, (FACES[key], run)   # a missing letter must stop the build
